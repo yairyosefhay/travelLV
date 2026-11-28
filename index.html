@@ -8,48 +8,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;500;600;700;800&family=Heebo:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <script type="module">
-  // ייבוא הספריות של Firebase מ-CDN
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getFirestore, collection, addDoc, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-
-  // ההגדרות שקיבלת מ-Firebase
-  const firebaseConfig = {
-    apiKey: "YOUR_API_KEY",
-    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-    projectId: "YOUR_PROJECT_ID",
-    storageBucket: "YOUR_PROJECT_ID.appspot.com",
-    messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-    appId: "YOUR_APP_ID"
-  };
-
-  // אתחול Firebase
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app);
-
-  // דוגמה: איך שומרים עבודה חדשה במסד הנתונים
-  window.saveJobToCloud = async function(jobData) {
-    try {
-      const docRef = await addDoc(collection(db, "jobs"), jobData);
-      console.log("העבודה נשמרה בהצלחה עם מזהה: ", docRef.id);
-      alert("הדיווח נשמר בהצלחה בענן!");
-    } catch (e) {
-      console.error("שגיאה בשמירת העבודה: ", e);
-    }
-  };
-
-  // דוגמה: איך שולפים את כל העבודות מהענן
-  window.loadJobsFromCloud = async function() {
-    const querySnapshot = await getDocs(collection(db, "jobs"));
-    let jobsList = [];
-    querySnapshot.forEach((doc) => {
-      jobsList.push({ id: doc.id, ...doc.data() });
-    });
-    console.log("העבודות מהענן:", jobsList);
-    return jobsList;
-  };
-</script>
-
     <!-- טעינת Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- טעינת אייקונים מ-Lucide -->
@@ -219,7 +177,7 @@
                     </div>
                     <div>
                         <span class="text-xs font-bold text-amber-400 tracking-wide block">קופת המחזור</span>
-                        <h1 class="text-base font-extrabold text-white leading-tight">עבודות השכבה</h1>
+                        <h1 id="sidebar-class-name" class="text-base font-extrabold text-white leading-tight">עבודות השכבה</h1>
                     </div>
                 </div>
                 <button onclick="toggleMobileSidebar(false)" class="lg:hidden text-slate-400 hover:text-white p-1.5 rounded-lg">
@@ -299,6 +257,10 @@
                             <span class="w-2 h-2 rounded-full bg-amber-400"></span>
                             ממתין לאישור: <strong id="top-banner-pending">₪0</strong>
                         </span>
+                        <span id="cloud-sync-indicator" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/10 text-slate-200 font-semibold border border-white/10">
+                            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                            <span id="cloud-sync-text">מתחבר לענן...</span>
+                        </span>
                     </div>
                 </div>
             </div>
@@ -340,7 +302,7 @@
                                 <i data-lucide="flame" class="w-3.5 h-3.5"></i>
                                 <span>ביחד מגיעים ליעד של המחזור!</span>
                             </div>
-                            <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight">
+                            <h2 id="home-hero-title" class="text-2xl sm:text-3xl font-extrabold leading-tight">
                                 מרכז העבודות וההכנסות של השכבה בישיבה
                             </h2>
                             <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
@@ -781,7 +743,22 @@
                     </section>
 
                     <!-- 2. הגדרות מחזור (עדכון יעד, הוספת תלמיד, שינוי סיסמה) -->
-                    <section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <section class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+                        <!-- עדכון שם המחזור / כותרת -->
+                        <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
+                            <h4 class="text-sm font-extrabold text-slate-900 mb-1 flex items-center gap-2">
+                                <i data-lucide="flag" class="w-4 h-4 text-indigo-600"></i>
+                                <span>כותרת המחזור</span>
+                            </h4>
+                            <p class="text-xs text-slate-500 mb-3">שם המחזור המוצג בראש האתר</p>
+                            <div class="flex gap-2">
+                                <input type="text" id="admin-classname-input" placeholder="למשל: מחזור ל״ו" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold outline-none focus:border-brand-500">
+                                <button onclick="updateClassNameFromAdmin()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">
+                                    שמור
+                                </button>
+                            </div>
+                        </div>
+
                         <!-- עדכון יעד הכסף של המחזור -->
                         <div class="bg-white rounded-2xl p-5 card-shadow border border-slate-100">
                             <h4 class="text-sm font-extrabold text-slate-900 mb-1 flex items-center gap-2">
@@ -791,7 +768,7 @@
                             <p class="text-xs text-slate-500 mb-3">היעד מוצג במד ההתקדמות בדף הנחיתה</p>
                             <div class="flex gap-2">
                                 <input type="number" id="admin-goal-input" min="100" step="100" class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold outline-none focus:border-brand-500">
-                                <button onclick="updateGoalFromAdmin()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">
+                                <button onclick="updateGoalFromAdmin()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">
                                     עדכן
                                 </button>
                             </div>
@@ -806,7 +783,7 @@
                             <p class="text-xs text-slate-500 mb-3">יופיע מיד לבחירה בטופס הדיווח</p>
                             <div class="flex gap-2">
                                 <input type="text" id="admin-add-student-input" placeholder="שם התלמיד..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500">
-                                <button onclick="addStudentFromAdmin()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">
+                                <button onclick="addStudentFromAdmin()" class="bg-brand-600 hover:bg-brand-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">
                                     הוסף
                                 </button>
                             </div>
@@ -821,7 +798,7 @@
                             <p class="text-xs text-slate-500 mb-3">עדכן את הסיסמה לכניסת מנהלים</p>
                             <div class="flex gap-2">
                                 <input type="text" id="admin-new-pass-input" placeholder="סיסמה חדשה..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-500">
-                                <button onclick="changeAdminPassword()" class="bg-navy-900 hover:bg-slate-800 text-white px-4 py-2 rounded-xl text-xs font-bold shrink-0">
+                                <button onclick="changeAdminPassword()" class="bg-navy-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold shrink-0">
                                     שמור
                                 </button>
                             </div>
@@ -868,97 +845,126 @@
 
         <!-- פוטר תחתון נקי -->
         <footer class="bg-white border-t border-slate-200 py-4 px-4 sm:px-8 text-center text-xs text-slate-500">
-            מערכת ניהול עבודות והכנסות למחזור • הנתונים נשמרים אוטומטית בדפדפן
+            מערכת ניהול עבודות והכנסות למחזור • מסונכרן בזמן אמת בענן לכל חברי המחזור
         </footer>
     </div>
 
-    <script>
-        // ==========================================
-        // 1. ניהול מצב ונתונים (State & Storage)
-        // ==========================================
-        const STORAGE_KEY = 'yeshiva_machzor_portal_v2';
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore,
+            doc,
+            getDoc,
+            setDoc,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            onSnapshot,
+            collection,
+            getDocs
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const INITIAL_STATE = {
-            goalAmount: 10000,
-            adminPassword: '1234',
-            studentsList: ['יהודה כהן', 'אריאל לוי', 'נועם פרידמן', 'דוד מזרחי', 'איתי שפירא', 'יונתן ברק'],
-            entries: [
-                {
-                    id: 'w-101',
-                    studentName: 'יהודה כהן',
-                    description: 'מלצרות באולם "ארמונות חן"',
-                    date: getRelativeDate(-4),
-                    mode: 'hourly',
-                    hours: 6.5,
-                    rate: 40,
-                    amount: 260,
-                    isApproved: true,
-                    isPaid: true
-                },
-                {
-                    id: 'w-102',
-                    studentName: 'אריאל לוי',
-                    description: 'עזרה בהובלת דירה בעיר',
-                    date: getRelativeDate(-3),
-                    mode: 'fixed',
-                    hours: 5,
-                    rate: null,
-                    amount: 300,
-                    isApproved: true,
-                    isPaid: true
-                },
-                {
-                    id: 'w-103',
-                    studentName: 'נועם פרידמן',
-                    description: 'שיעורים פרטיים בגמרא ומתמטיקה',
-                    date: getRelativeDate(-2),
-                    mode: 'hourly',
-                    hours: 4,
-                    rate: 50,
-                    amount: 200,
-                    isApproved: true,
-                    isPaid: false
-                },
-                {
-                    id: 'w-104',
-                    studentName: 'דוד מזרחי',
-                    description: 'סידור אולם וכיסאות לכנס',
-                    date: getRelativeDate(-1),
-                    mode: 'hourly',
-                    hours: 5,
-                    rate: 35,
-                    amount: 175,
-                    isApproved: true,
-                    isPaid: true
-                },
-                {
-                    id: 'w-105',
-                    studentName: 'איתי שפירא',
-                    description: 'חלוקת פליירים בתיבות דואר',
-                    date: getRelativeDate(0),
-                    mode: 'fixed',
-                    hours: 4,
-                    rate: null,
-                    amount: 180,
-                    isApproved: false, // ממתין לאישור מנהל
-                    isPaid: false
-                },
-                {
-                    id: 'w-106',
-                    studentName: 'יונתן ברק',
-                    description: 'מלצרות בחתונה',
-                    date: getRelativeDate(0),
-                    mode: 'hourly',
-                    hours: 6,
-                    rate: 40,
-                    amount: 240,
-                    isApproved: false, // ממתין לאישור מנהל
-                    isPaid: true
-                }
-            ]
+        // ==========================================
+        // 1. חיבור והגדרות Firebase Firestore
+        // ==========================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(__firebase_config);
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUser = null;
+
+        // נתיבים ציבוריים משותפים לכל המחזור (Rule 1)
+        const settingsDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'main');
+        const jobsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'jobs');
+
+        const INITIAL_SETTINGS = {
+            className: 'עבודות השכבה',
+            targetAmount: 10000,
+            adminPin: '1234',
+            studentsList: ['יהודה כהן', 'אריאל לוי', 'נועם פרידמן', 'דוד מזרחי', 'איתי שפירא', 'יונתן ברק']
         };
 
+        const INITIAL_JOBS = [
+            {
+                studentName: 'יהודה כהן',
+                description: 'מלצרות באולם "ארמונות חן"',
+                date: getRelativeDate(-4),
+                mode: 'hourly',
+                hours: 6.5,
+                rate: 40,
+                amount: 260,
+                isApproved: true,
+                isPaid: true,
+                createdAt: Date.now() - 400000
+            },
+            {
+                studentName: 'אריאל לוי',
+                description: 'עזרה בהובלת דירה בעיר',
+                date: getRelativeDate(-3),
+                mode: 'fixed',
+                hours: 5,
+                rate: null,
+                amount: 300,
+                isApproved: true,
+                isPaid: true,
+                createdAt: Date.now() - 300000
+            },
+            {
+                studentName: 'נועם פרידמן',
+                description: 'שיעורים פרטיים בגמרא ומתמטיקה',
+                date: getRelativeDate(-2),
+                mode: 'hourly',
+                hours: 4,
+                rate: 50,
+                amount: 200,
+                isApproved: true,
+                isPaid: false,
+                createdAt: Date.now() - 200000
+            },
+            {
+                studentName: 'דוד מזרחי',
+                description: 'סידור אולם וכיסאות לכנס',
+                date: getRelativeDate(-1),
+                mode: 'hourly',
+                hours: 5,
+                rate: 35,
+                amount: 175,
+                isApproved: true,
+                isPaid: true,
+                createdAt: Date.now() - 100000
+            },
+            {
+                studentName: 'איתי שפירא',
+                description: 'חלוקת פליירים בתיבות דואר',
+                date: getRelativeDate(0),
+                mode: 'fixed',
+                hours: 4,
+                rate: null,
+                amount: 180,
+                isApproved: false,
+                isPaid: false,
+                createdAt: Date.now() - 50000
+            },
+            {
+                studentName: 'יונתן ברק',
+                description: 'מלצרות בחתונה',
+                date: getRelativeDate(0),
+                mode: 'hourly',
+                hours: 6,
+                rate: 40,
+                amount: 240,
+                isApproved: false,
+                isPaid: true,
+                createdAt: Date.now() - 20000
+            }
+        ];
+
         let appState = {
+            className: 'עבודות השכבה',
             goalAmount: 10000,
             adminPassword: '1234',
             studentsList: [],
@@ -970,6 +976,7 @@
         let paymentMode = 'hourly';
         let isAddingNewStudent = false;
         let isAdminAuthenticated = false;
+        let isInitialSeedChecked = false;
 
         function getRelativeDate(daysOffset) {
             const d = new Date();
@@ -977,27 +984,107 @@
             return d.toISOString().split('T')[0];
         }
 
-        function loadState() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    appState = { ...INITIAL_STATE, ...parsed };
-                } else {
-                    appState = JSON.parse(JSON.stringify(INITIAL_STATE));
-                    saveState();
-                }
-            } catch (err) {
-                console.error('Error loading state:', err);
-                appState = JSON.parse(JSON.stringify(INITIAL_STATE));
+        function setCloudSyncStatus(status) {
+            const dot = document.getElementById('cloud-sync-dot');
+            const text = document.getElementById('cloud-sync-text');
+            if (!dot || !text) return;
+
+            if (status === 'connected') {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'מחובר לענן בזמן אמת';
+            } else if (status === 'error') {
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
+                text.textContent = 'שגיאת סנכרון';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                text.textContent = 'מתחבר לענן...';
             }
         }
 
-        function saveState() {
+        async function initFirebaseAndSync() {
             try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+                // Rule 3: אימות תחילה לפני כל שאילתה
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                // בדיקה ראשונית ואכלוס נתוני הדגמה אם המסד ריק לגמרי
+                await seedInitialDataIfEmpty();
+
+                // האזנה בזמן אמת למסמך ההגדרות (settings/main)
+                onSnapshot(
+                    settingsDocRef,
+                    (docSnap) => {
+                        if (docSnap.exists()) {
+                            const data = docSnap.data();
+                            appState.className = data.className || INITIAL_SETTINGS.className;
+                            appState.goalAmount = Number(data.targetAmount) || INITIAL_SETTINGS.targetAmount;
+                            appState.adminPassword = data.adminPin || INITIAL_SETTINGS.adminPin;
+                            appState.studentsList = Array.isArray(data.studentsList) ? data.studentsList : INITIAL_SETTINGS.studentsList;
+                            renderAll();
+                        }
+                        setCloudSyncStatus('connected');
+                    },
+                    (error) => {
+                        console.error('Error listening to settings:', error);
+                        setCloudSyncStatus('error');
+                    }
+                );
+
+                // האזנה בזמן אמת לאוסף העבודות (jobs) ללא שאילתות מורכבות (Rule 2)
+                onSnapshot(
+                    jobsCollectionRef,
+                    (querySnap) => {
+                        const jobs = [];
+                        querySnap.forEach((docItem) => {
+                            jobs.push({
+                                id: docItem.id,
+                                ...docItem.data()
+                            });
+                        });
+                        // מיון בזיכרון לפי תאריך וזמן יצירה
+                        jobs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        appState.entries = jobs;
+                        setCloudSyncStatus('connected');
+                        renderAll();
+                    },
+                    (error) => {
+                        console.error('Error listening to jobs:', error);
+                        setCloudSyncStatus('error');
+                        showToast('שגיאה בטעינת העבודות מהענן', 'error');
+                    }
+                );
             } catch (err) {
-                showToast('שגיאה בשמירת הנתונים', 'error');
+                console.error('Firebase initialization failed:', err);
+                setCloudSyncStatus('error');
+                showToast('שגיאה בהתחברות למסד הנתונים', 'error');
+            }
+        }
+
+        async function seedInitialDataIfEmpty() {
+            if (!currentUser || isInitialSeedChecked) return;
+            isInitialSeedChecked = true;
+
+            try {
+                const settingsSnap = await getDoc(settingsDocRef);
+                if (!settingsSnap.exists()) {
+                    await setDoc(settingsDocRef, INITIAL_SETTINGS);
+                }
+
+                const jobsSnap = await getDocs(jobsCollectionRef);
+                if (jobsSnap.empty && !settingsSnap.exists()) {
+                    for (const job of INITIAL_JOBS) {
+                        await addDoc(jobsCollectionRef, job);
+                    }
+                }
+            } catch (err) {
+                console.error('Error seeding initial data:', err);
             }
         }
 
@@ -1007,7 +1094,7 @@
         const PAGE_META = {
             'home': {
                 title: 'דף נחיתה וסיכום מרכזי',
-                subtitle: 'מבט על הפעילות, ההכנסות והמובילים במחזור'
+                subtitle: 'מבט חי על הפעילות, ההכנסות והמובילים במחזור'
             },
             'report': {
                 title: 'דיווח על עבודה חדשה',
@@ -1026,17 +1113,14 @@
         function navigateTo(pageId) {
             currentPage = pageId;
 
-            // הסתרת כל הדפים והצגת הדף הנבחר
             document.querySelectorAll('.page-view').forEach(el => el.classList.add('hidden'));
             const targetView = document.getElementById(`view-${pageId}`);
             if (targetView) targetView.classList.remove('hidden');
 
-            // עדכון כותרת בסרגל העליון
             const meta = PAGE_META[pageId] || PAGE_META['home'];
             document.getElementById('page-header-title').textContent = meta.title;
             document.getElementById('page-header-subtitle').textContent = meta.subtitle;
 
-            // עדכון עיצוב הכפתורים בתפריט הצדדי
             document.querySelectorAll('.nav-btn').forEach(btn => {
                 const isSelected = btn.getAttribute('data-nav') === pageId;
                 if (isSelected) {
@@ -1046,10 +1130,7 @@
                 }
             });
 
-            // סגירת תפריט צד במובייל לאחר לחיצה
             toggleMobileSidebar(false);
-
-            // רענון נתונים
             renderAll();
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1091,14 +1172,13 @@
         // ==========================================
         document.addEventListener('DOMContentLoaded', () => {
             document.getElementById('work-date').value = getRelativeDate(0);
-            loadState();
             setupEvents();
             navigateTo('home');
+            initFirebaseAndSync();
             lucide.createIcons();
         });
 
         function setupEvents() {
-            // החלפה בין בחירת תלמיד קיים לחדש בטופס דיווח
             document.getElementById('toggle-new-student').addEventListener('click', () => {
                 isAddingNewStudent = !isAddingNewStudent;
                 const existingWrap = document.getElementById('existing-student-wrapper');
@@ -1117,23 +1197,17 @@
                 }
             });
 
-            // חישוב חי בטופס דיווח
             ['work-hours', 'hourly-rate', 'fixed-amount'].forEach(id => {
                 document.getElementById(id).addEventListener('input', updateCalculatedPreview);
             });
 
-            // שליחת טופס דיווח עבודה חדשה
             document.getElementById('work-form').addEventListener('submit', handleWorkSubmit);
 
-            // סינון וחיפוש ביומן העבודות
             document.getElementById('search-work-input').addEventListener('input', renderWorkLogTable);
             document.getElementById('filter-student').addEventListener('change', renderWorkLogTable);
             document.getElementById('filter-status').addEventListener('change', renderWorkLogTable);
 
-            // התחברות מנהל
             document.getElementById('admin-login-form').addEventListener('submit', handleAdminLogin);
-
-            // שמירת עריכת עבודה ע"י מנהל
             document.getElementById('edit-work-form').addEventListener('submit', handleSaveEditWork);
         }
 
@@ -1170,8 +1244,12 @@
             document.getElementById('calculated-total-preview').textContent = formatCurrency(total);
         }
 
-        function handleWorkSubmit(e) {
+        async function handleWorkSubmit(e) {
             e.preventDefault();
+            if (!currentUser) {
+                showToast('ממתין לחיבור לענן, נסה בעוד רגע', 'error');
+                return;
+            }
 
             let studentName = '';
             if (isAddingNewStudent) {
@@ -1213,68 +1291,84 @@
                 }
             }
 
-            // הוספת התלמיד לרשימת התלמידים אם אינו קיים
-            if (!appState.studentsList.includes(studentName)) {
-                appState.studentsList.push(studentName);
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.classList.add('opacity-70');
+
+            try {
+                // הוספת התלמיד לרשימת התלמידים בהגדרות אם אינו קיים
+                if (!appState.studentsList.includes(studentName)) {
+                    const updatedStudents = [...appState.studentsList, studentName];
+                    await setDoc(settingsDocRef, { studentsList: updatedStudents }, { merge: true });
+                }
+
+                const newEntry = {
+                    studentName,
+                    description,
+                    date,
+                    mode: paymentMode,
+                    hours,
+                    rate,
+                    amount,
+                    isApproved: isAdminAuthenticated,
+                    isPaid,
+                    createdAt: Date.now()
+                };
+
+                await addDoc(jobsCollectionRef, newEntry);
+
+                document.getElementById('work-description').value = '';
+                document.getElementById('work-hours').value = '';
+                document.getElementById('fixed-amount').value = '';
+                document.getElementById('fixed-hours-optional').value = '';
+                document.getElementById('is-paid-checkbox').checked = false;
+                updateCalculatedPreview();
+
+                if (isAddingNewStudent) {
+                    document.getElementById('new-student-input').value = '';
+                    document.getElementById('toggle-new-student').click();
+                }
+
+                showToast(
+                    isAdminAuthenticated
+                        ? `העבודה של ${studentName} נוספה ואושרה בענן!`
+                        : `הדיווח של ${studentName} (₪${amount}) נשמר וממתין לאישור מנהל!`,
+                    'success'
+                );
+                navigateTo('home');
+            } catch (err) {
+                console.error('Error submitting work:', err);
+                showToast('שגיאה בשליחת הדיווח לענן', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.classList.remove('opacity-70');
             }
-
-            const newEntry = {
-                id: 'w-' + Date.now(),
-                studentName,
-                description,
-                date,
-                mode: paymentMode,
-                hours,
-                rate,
-                amount,
-                isApproved: isAdminAuthenticated, // אם מנהל מזין בעצמו מאושר אוטומטית, אחרת ממתין לאישור
-                isPaid
-            };
-
-            appState.entries.unshift(newEntry);
-            saveState();
-
-            // איפוס שדות הטופס
-            document.getElementById('work-description').value = '';
-            document.getElementById('work-hours').value = '';
-            document.getElementById('fixed-amount').value = '';
-            document.getElementById('fixed-hours-optional').value = '';
-            document.getElementById('is-paid-checkbox').checked = false;
-            updateCalculatedPreview();
-
-            if (isAddingNewStudent) {
-                document.getElementById('new-student-input').value = '';
-                document.getElementById('toggle-new-student').click();
-            }
-
-            renderAll();
-            showToast(
-                isAdminAuthenticated
-                    ? `העבודה של ${studentName} נוספה ואושרה!`
-                    : `הדיווח של ${studentName} (₪${amount}) נשלח וממתין לאישור מנהל!`,
-                'success'
-            );
-            navigateTo('home');
         }
 
         // ==========================================
         // 4. רינדור כל הרכיבים (Rendering)
         // ==========================================
         function renderAll() {
-            const totalAll = appState.entries.reduce((sum, e) => sum + e.amount, 0);
+            const totalAll = appState.entries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
             const approvedEntries = appState.entries.filter(e => e.isApproved);
             const pendingEntries = appState.entries.filter(e => !e.isApproved);
 
-            const approvedMoney = approvedEntries.reduce((sum, e) => sum + e.amount, 0);
-            const pendingMoney = pendingEntries.reduce((sum, e) => sum + e.amount, 0);
-            const paidInBox = approvedEntries.filter(e => e.isPaid).reduce((sum, e) => sum + e.amount, 0);
-            const approvedHours = approvedEntries.reduce((sum, e) => sum + (e.hours || 0), 0);
+            const approvedMoney = approvedEntries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+            const pendingMoney = pendingEntries.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+            const paidInBox = approvedEntries.filter(e => e.isPaid).reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+            const approvedHours = approvedEntries.reduce((sum, e) => sum + (Number(e.hours) || 0), 0);
 
             const allStudentsSet = new Set([
                 ...appState.studentsList,
                 ...appState.entries.map(e => e.studentName)
             ]);
             const activeWorkersCount = new Set(appState.entries.map(e => e.studentName)).size;
+
+            // עדכון כותרת המחזור הדינמית
+            const sidebarClassEl = document.getElementById('sidebar-class-name');
+            if (sidebarClassEl) sidebarClassEl.textContent = appState.className;
+            const heroTitleEl = document.getElementById('home-hero-title');
+            if (heroTitleEl) heroTitleEl.textContent = `מרכז העבודות וההכנסות — ${appState.className}`;
 
             // 1. עדכון סרגל עליון (Top Banner) המוצג בכל דף
             document.getElementById('top-banner-total').textContent = formatCurrency(totalAll);
@@ -1290,7 +1384,7 @@
                 pendingBadge.classList.add('hidden');
             }
 
-            // 3. עדכון מד התקדמות ליעד (בסרגל הצדדי ובדף הנחיתה)
+            // 3. עדכון מד התקדמות ליעד
             const goal = appState.goalAmount || 10000;
             const percent = Math.min(100, Math.round((approvedMoney / goal) * 100));
             const remaining = Math.max(0, goal - approvedMoney);
@@ -1351,8 +1445,8 @@
 
             appState.entries.filter(e => e.isApproved).forEach(e => {
                 if (!map[e.studentName]) map[e.studentName] = { name: e.studentName, earned: 0, hours: 0 };
-                map[e.studentName].earned += e.amount;
-                map[e.studentName].hours += (e.hours || 0);
+                map[e.studentName].earned += (Number(e.amount) || 0);
+                map[e.studentName].hours += (Number(e.hours) || 0);
             });
 
             const top5 = Object.values(map).sort((a, b) => b.earned - a.earned).slice(0, 5);
@@ -1420,11 +1514,11 @@
                 }
                 const s = stats[e.studentName];
                 if (e.isApproved) {
-                    s.hours += (e.hours || 0);
-                    s.approvedEarned += e.amount;
-                    if (e.isPaid) s.paidInBox += e.amount;
+                    s.hours += (Number(e.hours) || 0);
+                    s.approvedEarned += (Number(e.amount) || 0);
+                    if (e.isPaid) s.paidInBox += (Number(e.amount) || 0);
                 } else {
-                    s.pendingEarned += e.amount;
+                    s.pendingEarned += (Number(e.amount) || 0);
                 }
             });
 
@@ -1471,8 +1565,8 @@
 
             const filtered = appState.entries.filter(e => {
                 const matchesQuery = !query ||
-                    e.studentName.toLowerCase().includes(query) ||
-                    e.description.toLowerCase().includes(query);
+                    (e.studentName || '').toLowerCase().includes(query) ||
+                    (e.description || '').toLowerCase().includes(query);
                 const matchesStudent = studentFilter === 'ALL' || e.studentName === studentFilter;
                 let matchesStatus = true;
                 if (statusFilter === 'APPROVED') matchesStatus = e.isApproved;
@@ -1549,10 +1643,9 @@
         function renderAdminPanel() {
             if (!isAdminAuthenticated) return;
 
-            // עדכון ערך היעד בשדה הקלט
+            document.getElementById('admin-classname-input').value = appState.className;
             document.getElementById('admin-goal-input').value = appState.goalAmount;
 
-            // 1. רשימת ממתינים לאישור
             const pendingList = document.getElementById('admin-pending-list');
             const pendingEntries = appState.entries.filter(e => !e.isApproved);
             document.getElementById('admin-pending-count').textContent = `${pendingEntries.length} ממתינים`;
@@ -1589,7 +1682,6 @@
                 `).join('');
             }
 
-            // 2. טבלת כל העבודות לניהול ועריכה
             const tbody = document.getElementById('admin-all-works-tbody');
             const sortedAll = [...appState.entries].sort((a, b) => new Date(b.date) - new Date(a.date));
 
@@ -1626,33 +1718,41 @@
             lucide.createIcons();
         }
 
-        function approveEntry(id) {
+        async function approveEntry(id) {
+            if (!currentUser) return;
             const entry = appState.entries.find(e => e.id === id);
-            if (entry) {
-                entry.isApproved = true;
-                saveState();
-                renderAll();
+            if (!entry) return;
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'jobs', id), { isApproved: true });
                 showToast(`העבודה של ${entry.studentName} אושרה!`, 'success');
+            } catch (err) {
+                showToast('שגיאה באישור העבודה', 'error');
             }
         }
 
-        function toggleApproval(id) {
+        async function toggleApproval(id) {
+            if (!currentUser) return;
             const entry = appState.entries.find(e => e.id === id);
-            if (entry) {
-                entry.isApproved = !entry.isApproved;
-                saveState();
-                renderAll();
-                showToast(entry.isApproved ? 'העבודה סומנה כמאושרת' : 'העבודה הוחזרה לממתין לאישור', 'info');
+            if (!entry) return;
+            try {
+                const nextState = !entry.isApproved;
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'jobs', id), { isApproved: nextState });
+                showToast(nextState ? 'העבודה סומנה כמאושרת' : 'העבודה הוחזרה לממתין לאישור', 'info');
+            } catch (err) {
+                showToast('שגיאה בעדכון הסטטוס', 'error');
             }
         }
 
-        function togglePaid(id) {
+        async function togglePaid(id) {
+            if (!currentUser) return;
             const entry = appState.entries.find(e => e.id === id);
-            if (entry) {
-                entry.isPaid = !entry.isPaid;
-                saveState();
-                renderAll();
-                showToast(entry.isPaid ? 'סומן שהכסף הופקד לקופה' : 'סומן שהכסף טרם הופקד', 'info');
+            if (!entry) return;
+            try {
+                const nextPaid = !entry.isPaid;
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'jobs', id), { isPaid: nextPaid });
+                showToast(nextPaid ? 'סומן שהכסף הופקד לקופה' : 'סומן שהכסף טרם הופקד', 'info');
+            } catch (err) {
+                showToast('שגיאה בעדכון סטטוס הקופה', 'error');
             }
         }
 
@@ -1680,69 +1780,98 @@
             modal.classList.remove('flex');
         }
 
-        function handleSaveEditWork(e) {
+        async function handleSaveEditWork(e) {
             e.preventDefault();
+            if (!currentUser) return;
             const id = document.getElementById('edit-id').value;
-            const entry = appState.entries.find(item => item.id === id);
-            if (!entry) return;
+            const studentName = document.getElementById('edit-student').value.trim();
 
-            entry.studentName = document.getElementById('edit-student').value.trim();
-            entry.date = document.getElementById('edit-date').value;
-            entry.description = document.getElementById('edit-description').value.trim();
-            entry.hours = parseFloat(document.getElementById('edit-hours').value) || 0;
-            entry.amount = Math.round(parseFloat(document.getElementById('edit-amount').value) || 0);
-            entry.isApproved = document.getElementById('edit-approved').checked;
-            entry.isPaid = document.getElementById('edit-paid').checked;
+            try {
+                await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'jobs', id), {
+                    studentName,
+                    date: document.getElementById('edit-date').value,
+                    description: document.getElementById('edit-description').value.trim(),
+                    hours: parseFloat(document.getElementById('edit-hours').value) || 0,
+                    amount: Math.round(parseFloat(document.getElementById('edit-amount').value) || 0),
+                    isApproved: document.getElementById('edit-approved').checked,
+                    isPaid: document.getElementById('edit-paid').checked
+                });
 
-            if (!appState.studentsList.includes(entry.studentName)) {
-                appState.studentsList.push(entry.studentName);
+                if (!appState.studentsList.includes(studentName)) {
+                    await setDoc(settingsDocRef, { studentsList: [...appState.studentsList, studentName] }, { merge: true });
+                }
+
+                closeEditModal();
+                showToast('השינויים נשמרו בענן בהצלחה!', 'success');
+            } catch (err) {
+                showToast('שגיאה בשמירת השינויים', 'error');
             }
-
-            saveState();
-            closeEditModal();
-            renderAll();
-            showToast('השינויים נשמרו בהצלחה!', 'success');
         }
 
-        function updateGoalFromAdmin() {
+        async function updateClassNameFromAdmin() {
+            if (!currentUser) return;
+            const newName = document.getElementById('admin-classname-input').value.trim();
+            if (!newName) {
+                showToast('אנא הזן כותרת תקינה למחזור', 'error');
+                return;
+            }
+            try {
+                await setDoc(settingsDocRef, { className: newName }, { merge: true });
+                showToast(`כותרת המחזור עודכנה ל-"${newName}"!`, 'success');
+            } catch (err) {
+                showToast('שגיאה בעדכון כותרת המחזור', 'error');
+            }
+        }
+
+        async function updateGoalFromAdmin() {
+            if (!currentUser) return;
             const val = parseInt(document.getElementById('admin-goal-input').value, 10);
             if (!val || val < 100) {
                 showToast('אנא הזן סכום יעד תקין (מעל ₪100)', 'error');
                 return;
             }
-            appState.goalAmount = val;
-            saveState();
-            renderAll();
-            showToast(`יעד המחזור עודכן ל-${formatCurrency(val)}!`, 'success');
+            try {
+                await setDoc(settingsDocRef, { targetAmount: val }, { merge: true });
+                showToast(`יעד המחזור עודכן ל-${formatCurrency(val)}!`, 'success');
+            } catch (err) {
+                showToast('שגיאה בעדכון היעד', 'error');
+            }
         }
 
-        function addStudentFromAdmin() {
+        async function addStudentFromAdmin() {
+            if (!currentUser) return;
             const name = document.getElementById('admin-add-student-input').value.trim();
             if (!name) {
                 showToast('אנא הקלד שם תלמיד', 'error');
                 return;
             }
             if (!appState.studentsList.includes(name)) {
-                appState.studentsList.push(name);
-                saveState();
-                renderAll();
-                showToast(`${name} נוסף לרשימת התלמידים`, 'success');
+                try {
+                    await setDoc(settingsDocRef, { studentsList: [...appState.studentsList, name] }, { merge: true });
+                    showToast(`${name} נוסף לרשימת התלמידים`, 'success');
+                } catch (err) {
+                    showToast('שגיאה בהוספת התלמיד', 'error');
+                }
             } else {
                 showToast('התלמיד כבר קיים ברשימה', 'info');
             }
             document.getElementById('admin-add-student-input').value = '';
         }
 
-        function changeAdminPassword() {
+        async function changeAdminPassword() {
+            if (!currentUser) return;
             const newPass = document.getElementById('admin-new-pass-input').value.trim();
             if (!newPass || newPass.length < 3) {
                 showToast('הסיסמה חייבת להכיל לפחות 3 תווים', 'error');
                 return;
             }
-            appState.adminPassword = newPass;
-            saveState();
-            document.getElementById('admin-new-pass-input').value = '';
-            showToast('סיסמת המנהל עודכנה בהצלחה!', 'success');
+            try {
+                await setDoc(settingsDocRef, { adminPin: newPass }, { merge: true });
+                document.getElementById('admin-new-pass-input').value = '';
+                showToast('סיסמת המנהל עודכנה בענן בהצלחה!', 'success');
+            } catch (err) {
+                showToast('שגיאה בעדכון הסיסמה', 'error');
+            }
         }
 
         function confirmDeleteEntry(id) {
@@ -1751,11 +1880,14 @@
             openConfirmModal(
                 'מחיקת עבודה',
                 `האם למחוק לצמיתות את העבודה "${entry.description}" של ${entry.studentName} (${formatCurrency(entry.amount)})?`,
-                () => {
-                    appState.entries = appState.entries.filter(e => e.id !== id);
-                    saveState();
-                    renderAll();
-                    showToast('העבודה נמחקה מהמערכת', 'info');
+                async () => {
+                    if (!currentUser) return;
+                    try {
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'jobs', id));
+                        showToast('העבודה נמחקה ממסד הנתונים', 'info');
+                    } catch (err) {
+                        showToast('שגיאה במחיקת העבודה', 'error');
+                    }
                 }
             );
         }
@@ -1764,11 +1896,21 @@
             openConfirmModal(
                 'איפוס לנתוני דוגמה',
                 'האם להחזיר את כל נתוני המערכת למצב הדוגמה הראשוני?',
-                () => {
-                    appState = JSON.parse(JSON.stringify(INITIAL_STATE));
-                    saveState();
-                    renderAll();
-                    showToast('המערכת אופסה לנתוני הדוגמה', 'success');
+                async () => {
+                    if (!currentUser) return;
+                    try {
+                        const existingSnap = await getDocs(jobsCollectionRef);
+                        for (const d of existingSnap.docs) {
+                            await deleteDoc(d.ref);
+                        }
+                        await setDoc(settingsDocRef, INITIAL_SETTINGS);
+                        for (const job of INITIAL_JOBS) {
+                            await addDoc(jobsCollectionRef, job);
+                        }
+                        showToast('המערכת אופסה לנתוני הדוגמה', 'success');
+                    } catch (err) {
+                        showToast('שגיאה באיפוס הנתונים', 'error');
+                    }
                 }
             );
         }
@@ -1777,11 +1919,17 @@
             openConfirmModal(
                 'מחיקת כל הנתונים',
                 'האם למחוק את כל רישומי העבודות ולהתחיל מאפס? לא ניתן לשחזר פעולה זו.',
-                () => {
-                    appState.entries = [];
-                    saveState();
-                    renderAll();
-                    showToast('כל רישומי העבודות נמחקו', 'info');
+                async () => {
+                    if (!currentUser) return;
+                    try {
+                        const existingSnap = await getDocs(jobsCollectionRef);
+                        for (const d of existingSnap.docs) {
+                            await deleteDoc(d.ref);
+                        }
+                        showToast('כל רישומי העבודות נמחקו', 'info');
+                    } catch (err) {
+                        showToast('שגיאה במחיקת הנתונים', 'error');
+                    }
                 }
             );
         }
@@ -1790,11 +1938,11 @@
         // 6. ייצוא נתונים (WhatsApp & CSV)
         // ==========================================
         function copyWhatsAppSummary() {
-            const totalAll = appState.entries.reduce((s, e) => s + e.amount, 0);
-            const approved = appState.entries.filter(e => e.isApproved).reduce((s, e) => s + e.amount, 0);
+            const totalAll = appState.entries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const approved = appState.entries.filter(e => e.isApproved).reduce((s, e) => s + (Number(e.amount) || 0), 0);
             const pending = totalAll - approved;
 
-            let text = `📊 *סיכום קופת העבודות - המחזור שלנו* 📊\n`;
+            let text = `📊 *סיכום קופת העבודות - ${appState.className}* 📊\n`;
             text += `────────────────────\n`;
             text += `💰 *סך הכל נצבר:* ₪${totalAll.toLocaleString()}\n`;
             text += `✅ *אושר ע"י מנהל:* ₪${approved.toLocaleString()} (יעד: ₪${appState.goalAmount.toLocaleString()})\n`;
@@ -1805,9 +1953,9 @@
             const map = {};
             appState.entries.filter(e => e.isApproved).forEach(e => {
                 if (!map[e.studentName]) map[e.studentName] = { earned: 0, paid: 0, hours: 0 };
-                map[e.studentName].earned += e.amount;
-                map[e.studentName].hours += (e.hours || 0);
-                if (e.isPaid) map[e.studentName].paid += e.amount;
+                map[e.studentName].earned += (Number(e.amount) || 0);
+                map[e.studentName].hours += (Number(e.hours) || 0);
+                if (e.isPaid) map[e.studentName].paid += (Number(e.amount) || 0);
             });
 
             Object.entries(map).sort((a, b) => b[1].earned - a[1].earned).forEach(([name, d], i) => {
@@ -1834,8 +1982,8 @@
             const headers = ['תאריך', 'שם התלמיד', 'תיאור העבודה', 'שעות', 'סכום (₪)', 'סטטוס אישור', 'סטטוס קופה'];
             const rows = appState.entries.map(e => [
                 e.date,
-                `"${e.studentName.replace(/"/g, '""')}"`,
-                `"${e.description.replace(/"/g, '""')}"`,
+                `"${(e.studentName || '').replace(/"/g, '""')}"`,
+                `"${(e.description || '').replace(/"/g, '""')}"`,
                 e.hours || 0,
                 e.amount,
                 e.isApproved ? 'מאושר' : 'ממתין לאישור',
@@ -1856,7 +2004,7 @@
         }
 
         // ==========================================
-        // 7. פונקציות עזר (Utilities)
+        // 7. פונקציות עזר וחשיפה גלובלית (Utilities)
         // ==========================================
         function formatCurrency(num) {
             return '₪' + Number(num || 0).toLocaleString('he-IL');
@@ -1919,6 +2067,27 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
+
+        // חשיפת פונקציות לשימוש מתוך אירועי onclick ב-HTML
+        window.navigateTo = navigateTo;
+        window.toggleMobileSidebar = toggleMobileSidebar;
+        window.switchAllWorksTab = switchAllWorksTab;
+        window.setPaymentMode = setPaymentMode;
+        window.logoutAdmin = logoutAdmin;
+        window.approveEntry = approveEntry;
+        window.toggleApproval = toggleApproval;
+        window.togglePaid = togglePaid;
+        window.openEditModal = openEditModal;
+        window.closeEditModal = closeEditModal;
+        window.updateClassNameFromAdmin = updateClassNameFromAdmin;
+        window.updateGoalFromAdmin = updateGoalFromAdmin;
+        window.addStudentFromAdmin = addStudentFromAdmin;
+        window.changeAdminPassword = changeAdminPassword;
+        window.confirmDeleteEntry = confirmDeleteEntry;
+        window.confirmResetDemoData = confirmResetDemoData;
+        window.confirmClearAllData = confirmClearAllData;
+        window.copyWhatsAppSummary = copyWhatsAppSummary;
+        window.exportToCSV = exportToCSV;
     </script>
 </body>
 </html>
