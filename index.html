@@ -52,8 +52,11 @@
             border-bottom: 1px solid var(--line);
             padding-top: env(safe-area-inset-top, 0px);
         }
-        .brand-mark { height: 54px; display: flex; align-items: center; }
-        .brand-mark img { height: 100%; width: auto; max-width: 90px; object-fit: contain; }
+        .brand-mark { height: 46px; display: flex; align-items: center; flex-shrink: 0; }
+        .brand-mark img { height: 46px; width: auto; max-width: 80px; object-fit: contain; display: block; }
+
+        .site-footer { text-align: center; color: var(--muted); font-size: 13.5px; padding: 26px 16px 34px; }
+        .site-footer b { color: var(--ink); font-weight: 700; }
 
         .nav {
             position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
@@ -194,7 +197,7 @@
     <header class="topbar">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="brand-mark"><img src="logo.png?v=2" alt="סמל המחזור"></div>
+                <div class="brand-mark"><img id="brandLogo" src="logo.png?v=2" alt="סמל המחזור"></div>
                 <div>
                     <h1 class="text-lg font-bold leading-tight">קופת המחזור</h1>
                     <span id="connectionStatus" class="text-xs flex items-center gap-1.5" style="color:var(--wait)">
@@ -502,6 +505,8 @@
         </div>
     </div>
 
+    <footer class="site-footer">נבנה באהבה על ידי <b>יאיר</b> · קופת המחזור</footer>
+
     <div id="toast" role="status" aria-live="polite"></div>
 
     <script type="module">
@@ -538,6 +543,32 @@
         let goalAmount = 10000;
         let isAdminLoggedIn = false;
         let totals = { approved: 0, pending: 0, spent: 0 };
+
+        // ---------- logo: חיתוך שוליים שקופים כדי שהסמל עצמו יהיה בגודל שתי השורות ----------
+        (function trimLogo() {
+            const img = document.getElementById('brandLogo');
+            if (!img) return;
+            const run = () => {
+                try {
+                    const w = img.naturalWidth, h = img.naturalHeight;
+                    if (!w || !h) return;
+                    const c = document.createElement('canvas'); c.width = w; c.height = h;
+                    const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0);
+                    const d = ctx.getImageData(0, 0, w, h).data;
+                    let minX = w, minY = h, maxX = -1, maxY = -1;
+                    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+                        if (d[(y * w + x) * 4 + 3] > 12) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+                    }
+                    if (maxX < 0 || (minX === 0 && minY === 0 && maxX === w - 1 && maxY === h - 1)) return;
+                    const cw = maxX - minX + 1, ch = maxY - minY + 1;
+                    const o = document.createElement('canvas'); o.width = cw; o.height = ch;
+                    o.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+                    img.onload = null;
+                    img.src = o.toDataURL('image/png');
+                } catch (e) { /* אם נכשל, נשאר הסמל המקורי */ }
+            };
+            if (img.complete) run(); else img.onload = run;
+        })();
 
         // ---------- helpers ----------
         const $ = (id) => document.getElementById(id);
