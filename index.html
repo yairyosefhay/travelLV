@@ -52,15 +52,8 @@
             border-bottom: 1px solid var(--line);
             padding-top: env(safe-area-inset-top, 0px);
         }
-        .brand-mark {
-            width: 40px; height: 40px; border-radius: 12px;
-            background: var(--ink); color: #fff;
-            display: grid; place-items: center;
-        }
-
-        .brand-mark img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
-        .brand-mark img + i { display: none; }
-        .brand-mark:has(img) { background: transparent; }
+        .brand-mark { height: 54px; display: flex; align-items: center; }
+        .brand-mark img { height: 100%; width: auto; max-width: 90px; object-fit: contain; }
 
         .nav {
             position: fixed; bottom: 0; left: 0; right: 0; z-index: 40;
@@ -201,7 +194,7 @@
     <header class="topbar">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3">
-                <div class="brand-mark"><img src="logo.png?v=2" alt="סמל המחזור" onerror="this.remove()"><i data-lucide="piggy-bank" class="w-5 h-5"></i></div>
+                <div class="brand-mark"><img src="logo.png?v=2" alt="סמל המחזור"></div>
                 <div>
                     <h1 class="text-lg font-bold leading-tight">קופת המחזור</h1>
                     <span id="connectionStatus" class="text-xs flex items-center gap-1.5" style="color:var(--wait)">
